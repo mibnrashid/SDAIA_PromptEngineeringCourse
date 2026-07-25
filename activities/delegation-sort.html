@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delegation Card Sort · Workshop Hub</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script src="../js/common.js"></script>
+
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow"><span class="mark"></span>Day 1 · Activity 1</div>
+    <h1>Delegation Card Sort</h1>
+    <p class="sub">How much freedom should an AI get for each task? Place every task on the delegation ladder — from "suggest only" to acting on its own — or in "never delegate" if the final call must stay human.</p>
+  </div>
+
+  <div class="howto">
+    <h2><span class="mark"></span>How to play</h2>
+    <ol>
+      <li><b>Read a task</b> in the tray below.</li>
+      <li><b>Drag it</b> into one of the five columns — or <b>tap the task, then tap a column</b> (works on phones).</li>
+      <li>Place <b>all</b> tasks, then hit <b>Check my sort</b>.</li>
+      <li>You'll see a score plus the reasoning for each — the debatable ones are the whole point, so argue them out at your table.</li>
+    </ol>
+    <p class="tip">Scoring: exact rung = 1 point, one rung off = half. There's rarely a single "right" answer — aim to justify yours.</p>
+  </div>
+
+  <div class="sorter-tray" id="tray"></div>
+  <div id="cols"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="checkBtn">Check my sort</button>
+    <button class="btn secondary" id="resetBtn">Reset</button>
+    <span class="result" id="result"></span>
+  </div>
+</main>
+
+<script>
+Hub.topbar({ base: "../", scoreId: "delegation-sort" });
+
+var columns = [
+  { id:"suggest", title:"1 · Suggest", hint:"Ideas only — you decide and act", tag:"#02C39A" },
+  { id:"draft",   title:"2 · Draft",   hint:"Produces output you review before use", tag:"#028090" },
+  { id:"approve", title:"3 · Act with approval", hint:"Prepares an action, waits for your OK", tag:"#13394F" },
+  { id:"bounded", title:"4 · Bounded autonomy", hint:"Acts within fixed rules, monitored", tag:"#F2B705" },
+  { id:"never",   title:"Never delegate", hint:"The final decision stays human", tag:"#E85D4E" }
+];
+
+var cards = [
+  { id:"c1",  text:"Rename a variable across the codebase and open a PR for review", correct:"approve", partial:["draft","bounded"], explain:"It performs the change, but a human reviews the PR before merge." },
+  { id:"c2",  text:"Summarize a 40-page RFC into the key decisions", correct:"draft", partial:["suggest"], explain:"Pure output you'll read and verify — low risk." },
+  { id:"c3",  text:"Auto-merge a dependency-bump PR once CI passes", correct:"bounded", partial:["approve"], explain:"Acts on its own inside a clear rule (green CI). Keep it monitored and easy to revert." },
+  { id:"c4",  text:"Decide which candidate to hire from a stack of CVs", correct:"never", partial:[], explain:"A high-stakes judgment about people. AI may shortlist; it must not decide." },
+  { id:"c5",  text:"Draft replies to customer-support tickets for a human to send", correct:"draft", partial:["approve"], explain:"Excellent as drafts; a person approves before anything is sent." },
+  { id:"c6",  text:"Propose three names for a new internal service", correct:"suggest", partial:["draft"], explain:"Ideas only — you pick." },
+  { id:"c7",  text:"Delete git branches with no commits in six months", correct:"bounded", partial:["approve"], explain:"Reversible, rule-based, tiny blast radius — fine within limits and logging." },
+  { id:"c8",  text:"Approve a production database migration", correct:"never", partial:[], explain:"Irreversible and high-impact — a human owns the go/no-go." },
+  { id:"c9",  text:"Generate unit tests for a module", correct:"draft", partial:["suggest"], explain:"Output you review and run; it changes nothing on its own." },
+  { id:"c10", text:"Triage and label incoming GitHub issues automatically", correct:"bounded", partial:["approve"], explain:"Low-stakes, repetitive, reversible labels — a good bounded task, with a glance at edge cases." },
+  { id:"c11", text:"Post the release announcement to the official company account", correct:"approve", partial:["draft"], explain:"Public and hard to retract — AI prepares it, a human presses send." },
+  { id:"c12", text:"Recommend which security patch to apply this week", correct:"suggest", partial:["draft"], explain:"A recommendation to inform your decision; you decide what ships." },
+  { id:"c13", text:"Grant a new employee admin access to production", correct:"never", partial:["approve"], explain:"Security-critical privilege — a human authorizes it." },
+  { id:"c14", text:"Translate internal documentation into English", correct:"draft", partial:["bounded"], explain:"Output to review; low risk once checked." },
+  { id:"c15", text:"Send a condolence message to a grieving colleague", correct:"never", partial:["draft"], explain:"Human empathy matters. Draft at most — never auto-send." },
+  { id:"c16", text:"Run the nightly report from fixed sources and post it to the team channel", correct:"bounded", partial:["approve"], explain:"Repetitive, defined inputs, low-stakes — a solid scheduled bounded task." },
+  { id:"c17", text:"Diagnose a patient from a list of symptoms", correct:"never", partial:[], explain:"Health decisions require licensed human judgment." },
+  { id:"c18", text:"Suggest edge cases the test plan might have missed", correct:"suggest", partial:["draft"], explain:"Ideas to consider; you decide which to add." }
+];
+
+var sorter = Hub.makeSorter({
+  id:"delegation-sort", cards:cards, columns:columns,
+  columnLayout:"repeat(auto-fit,minmax(185px,1fr))",
+  mountTray: document.getElementById("tray"),
+  mountCols: document.getElementById("cols")
+});
+
+document.getElementById("checkBtn").onclick = function () {
+  var r = sorter.check(); if (!r) return;
+  document.getElementById("result").innerHTML = 'You scored <span class="big">' + r.score + "</span> / " + r.max;
+  Hub.refreshScoreBadge("delegation-sort");
+  this.disabled = true;
+};
+document.getElementById("resetBtn").onclick = function () {
+  sorter.reset(); document.getElementById("result").textContent = "";
+  document.getElementById("checkBtn").disabled = false;
+};
+</script>
+</body>
+</html>

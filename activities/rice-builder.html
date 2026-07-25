@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RICE Prompt Builder · Workshop Hub</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script src="../js/common.js"></script>
+
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow"><span class="mark"></span>Day 2 · Activity 3</div>
+    <h1>RICE Prompt Builder</h1>
+    <p class="sub">Turn a vague ask into a request a model can actually nail. Fill the four parts, watch the strength meter climb, and copy the assembled prompt straight into your AI tool.</p>
+  </div>
+
+  <div class="howto">
+    <h2><span class="mark"></span>How to play</h2>
+    <ol>
+      <li>Fill in <b>Role, Instructions, Context, Expectation</b> — for a real task from your project if you have one.</li>
+      <li>The prompt assembles live on the right, with a <b>strength score</b> and tips.</li>
+      <li><b>Copy</b> it into your AI tool — or hit <b>Run in live AI</b> to test it here (optional).</li>
+      <li>Click <b>Score this prompt</b> to lock in your best score.</li>
+    </ol>
+    <p class="tip">Most people skip Context and Expectation — that's usually where a weak answer comes from.</p>
+  </div>
+
+  <div class="rice-grid">
+    <div class="panel stack">
+      <div class="field">
+        <label><span class="k">R</span>Role</label>
+        <div class="help">Who should it act as? What expertise?</div>
+        <textarea id="r" rows="2" placeholder="You are a senior backend engineer who values clear, minimal code."></textarea>
+      </div>
+      <div class="field">
+        <label><span class="k">I</span>Instructions</label>
+        <div class="help">The task — start with a clear action verb.</div>
+        <textarea id="i" rows="2" placeholder="Review this function and suggest three concrete improvements."></textarea>
+      </div>
+      <div class="field">
+        <label><span class="k">C</span>Context</label>
+        <div class="help">Goal, audience, inputs, constraints.</div>
+        <textarea id="c" rows="3" placeholder="It runs on a hot path; readability matters more than micro-optimizations. Use only the code below."></textarea>
+      </div>
+      <div class="field">
+        <label><span class="k">E</span>Expectation</label>
+        <div class="help">Format, limits, and how to behave.</div>
+        <textarea id="e" rows="3" placeholder="Return a numbered list, each under 2 lines, with a code snippet. Flag anything uncertain; don't invent APIs."></textarea>
+      </div>
+      <div class="btn-row">
+        <span class="muted" style="font-size:13px">Load an example:</span>
+        <button class="btn secondary" data-ex="0">PR review</button>
+        <button class="btn secondary" data-ex="1">Landing page</button>
+        <button class="btn secondary" data-ex="2">Test cases</button>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="panel">
+        <div class="section-label"><span class="mark"></span>Assembled prompt</div>
+        <div class="preview" id="preview"></div>
+        <div class="btn-row">
+          <button class="btn" id="copyBtn">Copy prompt</button>
+          <button class="btn ghost" id="runBtn">Run in live AI</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="section-label"><span class="mark"></span>Prompt strength</div>
+        <div class="meter"><span id="meterFill"></span></div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <span class="mono" id="strengthNum" style="font-size:22px;font-weight:700;color:var(--teal)">0</span>
+          <span class="muted">/ 10</span>
+          <button class="btn secondary" id="scoreBtn" style="margin-left:auto">Score this prompt</button>
+        </div>
+        <ul class="hints" id="hints" style="margin-top:12px;padding-left:18px">
+          <li data-h="role">Names a role or expertise</li>
+          <li data-h="verb">Instructions start with an action verb</li>
+          <li data-h="context">Context gives goal, inputs, or constraints</li>
+          <li data-h="expect">Expectation sets a format or limit</li>
+          <li data-h="format">Asks for a specific shape (list, table, JSON, length)</li>
+          <li data-h="guard">Guards against guessing ("if unsure", "don't invent")</li>
+        </ul>
+      </div>
+
+      <div class="panel hide" id="aiPanel">
+        <div class="section-label"><span class="mark"></span>Live AI response</div>
+        <div class="preview" id="aiOut" style="background:var(--dark2)"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+Hub.topbar({ base: "../", scoreId: "rice-builder" });
+
+var examples = [
+  { r:"You are a meticulous senior code reviewer.",
+    i:"Review this pull request and list the top issues.",
+    c:"It's a small change to an auth middleware in a Node API. Reviewers are mid-level. Use only the diff I'll paste.",
+    e:"Give a numbered list, most important first, each with a one-line fix. Flag anything risky; don't assume code you can't see." },
+  { r:"You are a conversion-focused web designer.",
+    i:"Write the copy for a landing page for a study-planner app.",
+    c:"Audience is university students in Saudi Arabia. Tone: friendly, motivating, not salesy.",
+    e:"Return: headline, subhead, 3 feature bullets, and one call-to-action. Keep the headline under 8 words." },
+  { r:"You are a test engineer who loves edge cases.",
+    i:"Generate unit test cases for a function that validates email addresses.",
+    c:"It should accept normal emails and reject malformed ones. We use plain assertions.",
+    e:"Return a table: input, expected result, why. Include at least 4 tricky edge cases. Don't invent a testing library." }
+];
+
+var R=document.getElementById("r"),I=document.getElementById("i"),C=document.getElementById("c"),E=document.getElementById("e");
+[R,I,C,E].forEach(function(t){ t.addEventListener("input", update); });
+document.querySelectorAll("[data-ex]").forEach(function(b){
+  b.onclick=function(){ var x=examples[+b.dataset.ex]; R.value=x.r;I.value=x.i;C.value=x.c;E.value=x.e; update(); };
+});
+
+var VERB=/^\s*(write|create|summari[sz]e|rewrite|draft|list|generate|translate|classify|extract|compare|explain|fix|refactor|design|build|analy[sz]e|review|convert|plan|outline|improve|turn|make|find|check|produce|suggest|evaluate)\b/i;
+var FORMAT=/\b(list|table|json|bullet|numbered|steps?|sections?|words?|characters?|lines?|paragraphs?|headline|columns?|rows?|markdown)\b/i;
+var GUARD=/(if\s+un(sure|certain)|don'?t\s+(invent|assume|guess|make up)|ask\s+before|flag\s+(anything|any)|cite|verify|only\s+use)/i;
+
+function assembled(){
+  var parts=[];
+  if(R.value.trim()) parts.push(["Role", R.value.trim()]);
+  if(I.value.trim()) parts.push(["Task", I.value.trim()]);
+  if(C.value.trim()) parts.push(["Context", C.value.trim()]);
+  if(E.value.trim()) parts.push(["Output", E.value.trim()]);
+  return parts;
+}
+function promptText(){ return assembled().map(function(p){return p[0]+": "+p[1];}).join("\n"); }
+
+function update(){
+  // preview
+  var pv=document.getElementById("preview");
+  var parts=assembled();
+  pv.innerHTML = parts.length ? parts.map(function(p){
+    return '<span class="lbl">'+p[0]+':</span> '+Hub.esc(p[1]);
+  }).join("\n") : '<span class="muted">Fill the fields to build your prompt\u2026</span>';
+
+  // strength
+  var checks={
+    role: R.value.trim().split(/\s+/).length>=3,
+    verb: VERB.test(I.value),
+    context: C.value.trim().split(/\s+/).length>=6,
+    expect: E.value.trim().split(/\s+/).length>=4,
+    format: FORMAT.test(E.value+" "+I.value),
+    guard: GUARD.test(E.value+" "+C.value)
+  };
+  // weight: role1 verb2 context2 expect2 format1 guard1 (+1 base if all four present) = 10
+  var score=0;
+  score+=checks.role?1:0;
+  score+=checks.verb?2:(I.value.trim()?1:0);
+  score+=checks.context?2:(C.value.trim()?1:0);
+  score+=checks.expect?2:(E.value.trim()?1:0);
+  score+=checks.format?1:0;
+  score+=checks.guard?1:0;
+  if(R.value.trim()&&I.value.trim()&&C.value.trim()&&E.value.trim()) score+=1;
+  score=Math.min(10,score);
+  window.__riceScore=score;
+  document.getElementById("meterFill").style.width=(score*10)+"%";
+  document.getElementById("strengthNum").textContent=score;
+  document.querySelectorAll("#hints li").forEach(function(li){
+    li.classList.toggle("ok", !!checks[li.dataset.h]);
+  });
+}
+update();
+
+document.getElementById("copyBtn").onclick=function(){
+  var txt=promptText();
+  if(!txt){ Hub.toast("Nothing to copy yet",true); return; }
+  navigator.clipboard.writeText(txt).then(function(){ Hub.toast("Prompt copied"); },
+    function(){ Hub.toast("Copy failed — select and copy manually",true); });
+};
+document.getElementById("scoreBtn").onclick=function(){
+  Hub.saveScore("rice-builder", window.__riceScore||0, 10);
+  Hub.refreshScoreBadge("rice-builder");
+  Hub.toast("Saved: "+(window.__riceScore||0)+" / 10");
+};
+document.getElementById("runBtn").onclick=function(){
+  var txt=promptText(); if(!txt){ Hub.toast("Build a prompt first",true); return; }
+  if(!Hub.hasKey()){ Hub.toast("Add a live-AI key first (\u2699 Live AI)",true); Hub.settingsModal(); return; }
+  var btn=this; btn.disabled=true; btn.textContent="Running\u2026";
+  document.getElementById("aiPanel").classList.remove("hide");
+  document.getElementById("aiOut").textContent="\u2026";
+  Hub.gemini(txt,{maxTokens:400,temperature:0.7}).then(function(t){
+    document.getElementById("aiOut").textContent=t;
+  }).catch(function(e){
+    document.getElementById("aiOut").textContent="\u26a0 "+e.message;
+  }).then(function(){ btn.disabled=false; btn.textContent="Run in live AI"; });
+};
+</script>
+</body>
+</html>

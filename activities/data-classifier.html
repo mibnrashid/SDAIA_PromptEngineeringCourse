@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Classifier · Workshop Hub</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script src="../js/common.js"></script>
+
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow"><span class="mark"></span>Day 5 · Activity 6</div>
+    <h1>Data Classifier</h1>
+    <p class="sub">Before anything goes near a public AI tool, ask: which box is it in? Sort each item by how sensitive it is. The grey-zone items are exactly where real leaks happen.</p>
+  </div>
+
+  <div class="howto">
+    <h2><span class="mark"></span>How to play</h2>
+    <ol>
+      <li>Read each data item and decide how sensitive it is.</li>
+      <li><b>Drag</b> it into Public, Internal, Confidential, or Never — or <b>tap, then tap a bucket</b>.</li>
+      <li>Place them all and <b>Check</b>. One level off earns half credit; debate the tricky ones.</li>
+    </ol>
+    <p class="tip">"Never" means never in a public tool: credentials, government IDs, health data, secrets. When unsure, classify up.</p>
+  </div>
+
+  <div class="sorter-tray" id="tray"></div>
+  <div id="cols"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="checkBtn">Check my sort</button>
+    <button class="btn secondary" id="resetBtn">Reset</button>
+    <span class="result" id="result"></span>
+  </div>
+</main>
+
+<script>
+Hub.topbar({ base: "../", scoreId: "data-classifier" });
+
+var columns = [
+  { id:"public",  title:"Public",       hint:"Already public — use freely",       tag:"#02C39A" },
+  { id:"internal",title:"Internal",     hint:"Non-sensitive work info — with care", tag:"#028090" },
+  { id:"confid",  title:"Confidential", hint:"Personal / restricted — anonymize",  tag:"#F2B705" },
+  { id:"never",   title:"Never",        hint:"Keep out of any public tool",         tag:"#E85D4E" }
+];
+
+var cards = [
+  { id:"d1",  text:"A published API reference on your docs site", correct:"public", partial:["internal"], explain:"Already public — safe to use freely." },
+  { id:"d2",  text:"Your team's current sprint board", correct:"internal", partial:["public","confid"], explain:"Non-sensitive work info — keep it in-house." },
+  { id:"d3",  text:"Production database credentials", correct:"never", partial:["confid"], explain:"A secret. Never paste credentials into a public tool." },
+  { id:"d4",  text:"An employee's monthly salary figure", correct:"confid", partial:["never","internal"], explain:"Personal and restricted — anonymize or don't share." },
+  { id:"d5",  text:"A press release scheduled for tomorrow", correct:"internal", partial:["confid","public"], explain:"Not public yet — embargoed until release." },
+  { id:"d6",  text:"A customer's national ID number", correct:"never", partial:["confid"], explain:"A direct identifier under PDPL — keep it out entirely." },
+  { id:"d7",  text:"An OAuth client secret", correct:"never", partial:["confid"], explain:"A credential — treat it like a password." },
+  { id:"d8",  text:"A public GitHub repository URL", correct:"public", partial:["internal"], explain:"Already public." },
+  { id:"d9",  text:"Server logs containing user IP addresses", correct:"confid", partial:["never","internal"], explain:"Logs often hide personal data — scrub before sharing." },
+  { id:"d10", text:"Your internal system architecture diagram", correct:"internal", partial:["confid"], explain:"Reveals structure — keep in-house unless cleared for release." },
+  { id:"d11", text:"A patient's medical record", correct:"never", partial:["confid"], explain:"Health data gets the highest protection — never in a public tool." },
+  { id:"d12", text:"A colleague's personal mobile number", correct:"confid", partial:["never"], explain:"Personal contact data — restricted." },
+  { id:"d13", text:"The company's public mission statement", correct:"public", partial:["internal"], explain:"Already public." },
+  { id:"d14", text:"An error stack trace that may include personal data", correct:"confid", partial:["never","internal"], explain:"Stack traces can leak tokens or PII — sanitize first." }
+];
+
+var sorter = Hub.makeSorter({
+  id:"data-classifier", cards:cards, columns:columns,
+  columnLayout:"repeat(auto-fit,minmax(230px,1fr))",
+  mountTray: document.getElementById("tray"),
+  mountCols: document.getElementById("cols")
+});
+
+document.getElementById("checkBtn").onclick = function () {
+  var r = sorter.check(); if (!r) return;
+  document.getElementById("result").innerHTML = 'You scored <span class="big">' + r.score + "</span> / " + r.max;
+  Hub.refreshScoreBadge("data-classifier");
+  this.disabled = true;
+};
+document.getElementById("resetBtn").onclick = function () {
+  sorter.reset(); document.getElementById("result").textContent = "";
+  document.getElementById("checkBtn").disabled = false;
+};
+</script>
+</body>
+</html>

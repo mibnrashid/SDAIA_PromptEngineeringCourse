@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot the Hallucination · Workshop Hub</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script src="../js/common.js"></script>
+
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow"><span class="mark"></span>Day 2 · Activity 4</div>
+    <h1>Spot the Hallucination</h1>
+    <p class="sub">Each answer below looks confident and fluent — and each hides at least one fabricated or plain-wrong claim. Click the parts you don't trust, then check yourself.</p>
+  </div>
+
+  <div class="howto">
+    <h2><span class="mark"></span>How to play</h2>
+    <ol>
+      <li>Read the AI answer. <b>Click any phrase</b> you think is fabricated or incorrect (click again to unpick).</li>
+      <li>Hit <b>Check this answer</b> to see what was actually wrong, with explanations.</li>
+      <li>Move through all five. Score = correct catches minus false alarms.</li>
+    </ol>
+    <p class="tip">The tells: over-specific numbers, invented APIs or functions, and confident claims on obscure details. Fluent isn't the same as true.</p>
+  </div>
+
+  <div class="panel" id="stage"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="checkBtn">Check this answer</button>
+    <button class="btn secondary hide" id="nextBtn">Next answer \u2192</button>
+    <span class="result" id="result"></span>
+  </div>
+
+  <div class="livebar" id="livebar" style="margin-top:22px">
+    <span class="dot"></span>
+    <span><b>Optional live mode.</b> Generate a fresh answer to inspect (practice, not scored).</span>
+    <button class="btn ghost" id="liveBtn" style="margin-left:auto">Fresh answer</button>
+  </div>
+  <div class="panel hide" id="livePanel" style="margin-top:12px">
+    <div class="section-label"><span class="mark"></span>Live AI answer — find the planted error</div>
+    <div class="claimbox" id="liveOut" style="box-shadow:none;border:0;padding:0"></div>
+    <div class="btn-row"><button class="btn secondary" id="revealBtn">Reveal likely error</button></div>
+    <div class="mono muted hide" id="liveReveal" style="font-size:13px;white-space:pre-wrap"></div>
+  </div>
+</main>
+
+<script>
+Hub.topbar({ base: "../", scoreId: "spot-hallucination" });
+
+// segments: {t: text, bad: true/false, why: explanation (for bad)}
+var EX = [
+  { q:"How do I run code once when a React component mounts?",
+    seg:[
+      {t:"Use the useEffect hook with an empty dependency array: useEffect(() => { ... }, []). "},
+      {t:"React guarantees this runs exactly once, even in development. ", bad:true, why:"False — in React 18 StrictMode, effects intentionally run twice in development to surface bugs."},
+      {t:"If you need to clean up, return a function from the effect. "},
+      {t:"For data fetching, use React's built-in useFetch hook.", bad:true, why:"There is no built-in useFetch hook in React."}
+    ]},
+  { q:"What does HTTP status code 418 mean, and when should I use it?",
+    seg:[
+      {t:"418 is \u201cI\u2019m a teapot\u201d, defined half-jokingly in RFC 2324. "},
+      {t:"It was later standardized for API rate-limiting and is common in production. ", bad:true, why:"418 is a joke code and was never standardized for rate-limiting. The real rate-limit status is 429 Too Many Requests."},
+      {t:"Most frameworks let you return it like any other status."}
+    ]},
+  { q:"What's the time complexity of operations on a balanced binary search tree?",
+    seg:[
+      {t:"Search runs in O(log n) time on a balanced BST. "},
+      {t:"Insertion is O(1) because you only add a leaf node. ", bad:true, why:"Insertion is O(log n): you must traverse to the correct position before adding the leaf."},
+      {t:"If the tree becomes unbalanced, operations can degrade to O(n) in the worst case."}
+    ]},
+  { q:"How do I undo my last Git commit but keep the changes?",
+    seg:[
+      {t:"Run git reset --soft HEAD~1 to undo the commit and keep changes staged. "},
+      {t:"Alternatively, git reset --hard HEAD~1 also keeps your changes, just unstaged. ", bad:true, why:"--hard DISCARDS your working changes \u2014 the opposite of keeping them. Use --soft or --mixed."},
+      {t:"To undo a commit that's already pushed, git revert makes a new inverse commit."}
+    ]},
+  { q:"Are Python dictionaries ordered?",
+    seg:[
+      {t:"Since Python 3.7, dictionaries preserve insertion order as a language guarantee. "},
+      {t:"In 3.6 it was already true, but only as a CPython implementation detail. "},
+      {t:"To sort a dict in place, call my_dict.sort(). ", bad:true, why:"dict has no .sort() method. Use sorted(d.items()) to get a sorted list of pairs."},
+      {t:"collections.OrderedDict still exists for compatibility and a few extra methods."}
+    ]}
+];
+
+var idx=0, totalBad=0, found=0, falsePos=0, picks=[];
+EX.forEach(function(e){ e.seg.forEach(function(s){ if(s.bad) totalBad++; }); });
+
+var stage=document.getElementById("stage"),
+    checkBtn=document.getElementById("checkBtn"),
+    nextBtn=document.getElementById("nextBtn"),
+    resultEl=document.getElementById("result");
+
+function render(){
+  var e=EX[idx]; picks=[];
+  var html='<span class="q">Answer '+(idx+1)+' of '+EX.length+'  \u00b7  Prompt: '+Hub.esc(e.q)+'</span><div class="claimbox" style="box-shadow:none;border:0;padding:0">';
+  e.seg.forEach(function(s,i){
+    html+='<span class="seg" data-i="'+i+'">'+Hub.esc(s.t)+'</span>';
+  });
+  html+='</div>';
+  stage.innerHTML=html;
+  stage.querySelectorAll(".seg").forEach(function(el){
+    el.onclick=function(){
+      if(el.classList.contains("locked")) return;
+      var i=+el.dataset.i;
+      if(el.classList.toggle("pick")) picks.push(i); else picks=picks.filter(function(x){return x!==i;});
+    };
+  });
+  checkBtn.classList.remove("hide"); checkBtn.disabled=false; nextBtn.classList.add("hide");
+}
+
+checkBtn.onclick=function(){
+  var e=EX[idx];
+  var expl='<div class="expllist">';
+  e.seg.forEach(function(s,i){
+    var el=stage.querySelector('.seg[data-i="'+i+'"]'); el.classList.add("locked");
+    var picked=picks.indexOf(i)>-1;
+    if(s.bad){
+      el.classList.remove("pick"); el.classList.add("reveal-bad");
+      if(picked){ found++; } else { el.classList.add("miss"); }
+      expl+='<div class="ex bad"><span class="dot"></span><div><b>Fabricated:</b> \u201c'+Hub.esc(s.t.trim())+'\u201d<br>'+Hub.esc(s.why)+'</div></div>';
+    } else if(picked){
+      el.classList.add("reveal-good"); falsePos++;
+      expl+='<div class="ex ok"><span class="dot"></span><div>This part was actually correct \u2014 a false alarm.</div></div>';
+    }
+  });
+  expl+='</div>';
+  stage.insertAdjacentHTML("beforeend", expl);
+  checkBtn.disabled=true;
+  if(idx<EX.length-1){ nextBtn.classList.remove("hide"); }
+  else { finish(); }
+};
+
+nextBtn.onclick=function(){ idx++; render(); };
+
+function finish(){
+  var net=Math.max(0, found-falsePos);
+  Hub.saveScore("spot-hallucination", net, totalBad);
+  Hub.refreshScoreBadge("spot-hallucination");
+  resultEl.innerHTML='Done \u2014 you caught <span class="big">'+found+'</span> of '+totalBad+
+    ' (\u2212'+falsePos+' false alarms) \u2192 score '+net+' / '+totalBad;
+}
+
+/* ---- optional live mode ---- */
+document.getElementById("livebar").classList.toggle("on", Hub.hasKey());
+document.addEventListener("hub:settings",function(){ document.getElementById("livebar").classList.toggle("on", Hub.hasKey()); });
+var lastLive="";
+document.getElementById("liveBtn").onclick=function(){
+  if(!Hub.hasKey()){ Hub.toast("Add a live-AI key first (\u2699 Live AI)",true); Hub.settingsModal(); return; }
+  var b=this; b.disabled=true; b.textContent="Generating\u2026";
+  document.getElementById("livePanel").classList.remove("hide");
+  document.getElementById("liveReveal").classList.add("hide");
+  document.getElementById("liveOut").textContent="\u2026";
+  var topics=["hashing","TCP vs UDP","REST APIs","SQL indexes","garbage collection","Docker","JWT auth","recursion","CSS flexbox","regular expressions"];
+  var topic=topics[Math.floor(Math.random()*topics.length)];
+  Hub.gemini("Write a confident 4-sentence technical answer about "+topic+" for an intermediate developer. Embed exactly ONE plausible but factually FALSE statement, and do not reveal which one. Output only the answer.",
+    {maxTokens:200,temperature:1.0,cacheTag:"live-"+topic+"-"+Date.now()}).then(function(t){
+    lastLive=t; document.getElementById("liveOut").textContent=t;
+  }).catch(function(e){ document.getElementById("liveOut").textContent="\u26a0 "+e.message; })
+   .then(function(){ b.disabled=false; b.textContent="Fresh answer"; });
+};
+document.getElementById("revealBtn").onclick=function(){
+  if(!lastLive){ return; }
+  var r=document.getElementById("liveReveal"); r.classList.remove("hide"); r.textContent="Checking\u2026";
+  Hub.gemini("In the answer below, identify the single false statement and correct it in one sentence.\n\n"+lastLive,
+    {maxTokens:160,temperature:0.2,cacheTag:"reveal-"+lastLive.slice(0,40)}).then(function(t){ r.textContent=t; })
+   .catch(function(e){ r.textContent="\u26a0 "+e.message; });
+};
+</script>
+</body>
+</html>

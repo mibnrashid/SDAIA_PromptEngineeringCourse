@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk Radar · Workshop Hub</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script src="../js/common.js"></script>
+
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow"><span class="mark"></span>Day 1 · Activity 2</div>
+    <h1>Risk Radar</h1>
+    <p class="sub">Two questions decide how boldly to use AI on a task: how big is the impact, and how easily can you undo it? Drop each scenario into the matching quadrant.</p>
+  </div>
+
+  <div class="howto">
+    <h2><span class="mark"></span>How to play</h2>
+    <ol>
+      <li>Judge each scenario on <b>impact</b> (low / high) and <b>reversibility</b> (easy / hard to undo).</li>
+      <li><b>Drag</b> it into the matching quadrant — or <b>tap the card, then tap a quadrant</b>.</li>
+      <li>Place them all, then <b>Check</b>. Getting a neighbouring quadrant (one axis off) earns half credit.</li>
+    </ol>
+    <p class="tip">The green corner (low impact, reversible) is where all safe experimentation lives — including your course project. The red corner is where AI never decides alone.</p>
+  </div>
+
+  <div class="sorter-tray" id="tray"></div>
+  <div id="cols"></div>
+
+  <div class="btn-row">
+    <button class="btn" id="checkBtn">Check my radar</button>
+    <button class="btn secondary" id="resetBtn">Reset</button>
+    <span class="result" id="result"></span>
+  </div>
+</main>
+
+<script>
+Hub.topbar({ base: "../", scoreId: "risk-radar" });
+
+var columns = [
+  { id:"lowrev",  title:"Low impact · Reversible",      hint:"Safe to explore freely",             tag:"#02C39A" },
+  { id:"lowhard", title:"Low impact · Hard to reverse", hint:"AI prepares, a human commits",        tag:"#F2B705" },
+  { id:"highrev", title:"High impact · Reversible",     hint:"Sources + expert + a second review",  tag:"#028090" },
+  { id:"highhard",title:"High impact · Hard to reverse",hint:"AI does not decide — full stop",       tag:"#E85D4E" }
+];
+
+var cards = [
+  { id:"r1",  text:"Experiment with a new prompt in a private chat", correct:"lowrev", partial:["lowhard","highrev"], explain:"Low stakes and fully undoable — the ideal place to explore." },
+  { id:"r2",  text:"Deploy AI-generated code straight to production, no review", correct:"highhard", partial:["highrev","lowhard"], explain:"High impact and hard to undo — never ship unreviewed." },
+  { id:"r3",  text:"Let AI draft your git commit message", correct:"lowrev", partial:["lowhard","highrev"], explain:"Trivial and editable before it matters." },
+  { id:"r4",  text:"Auto-publish AI-written release notes to the public site", correct:"lowhard", partial:["lowrev","highhard"], explain:"Low stakes, but public and hard to retract — prepare, then a human posts." },
+  { id:"r5",  text:"Use AI analysis to build a hiring shortlist", correct:"highrev", partial:["highhard","lowrev"], explain:"Affects people, but the decision stays human and revisable — check hard for bias." },
+  { id:"r6",  text:"Let an agent run schema changes directly on the prod database", correct:"highhard", partial:["highrev","lowhard"], explain:"Irreversible with a huge blast radius — human-gated, tested, backed up." },
+  { id:"r7",  text:"Mass-email every customer an AI-written service notice", correct:"highhard", partial:["lowhard","highrev"], explain:"You can't unsend to your whole base — treat as high impact, hard to reverse." },
+  { id:"r8",  text:"Have AI set the interest rate offered on a loan", correct:"highhard", partial:[], explain:"A decision over someone's finances and rights — never fully automated." },
+  { id:"r9",  text:"Generate a throwaway logo idea for a hackathon slide", correct:"lowrev", partial:["lowhard"], explain:"Low stakes and instantly replaceable." },
+  { id:"r10", text:"Bulk-rename files in a shared team drive automatically", correct:"lowhard", partial:["lowrev","highhard"], explain:"Cheap per file, but it can break others' links — reversible only with effort." },
+  { id:"r11", text:"Publish an AI-written post under your name, unreviewed", correct:"lowhard", partial:["highhard","lowrev"], explain:"Public and hard to fully retract — review and disclose first." },
+  { id:"r12", text:"Run an AI-assisted analysis behind a quarterly business decision", correct:"highrev", partial:["highhard","lowrev"], explain:"A big call, but revisable — get sources, an expert, and an independent review." },
+  { id:"r13", text:"Auto-reply to routine internal Slack questions with a bot", correct:"lowrev", partial:["lowhard","highrev"], explain:"Low stakes and easily corrected by a human." }
+];
+
+var sorter = Hub.makeSorter({
+  id:"risk-radar", cards:cards, columns:columns,
+  columnLayout:"repeat(auto-fit,minmax(245px,1fr))",
+  mountTray: document.getElementById("tray"),
+  mountCols: document.getElementById("cols")
+});
+
+document.getElementById("checkBtn").onclick = function () {
+  var r = sorter.check(); if (!r) return;
+  document.getElementById("result").innerHTML = 'You scored <span class="big">' + r.score + "</span> / " + r.max;
+  Hub.refreshScoreBadge("risk-radar");
+  this.disabled = true;
+};
+document.getElementById("resetBtn").onclick = function () {
+  sorter.reset(); document.getElementById("result").textContent = "";
+  document.getElementById("checkBtn").disabled = false;
+};
+</script>
+</body>
+</html>

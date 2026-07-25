@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workshop Hub · SDAIA Academy</title>
+<meta name="description" content="Interactive activities for the Prompt Engineering & Responsible AI Use course.">
+<link rel="icon" href="assets/favicon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<script src="js/common.js"></script>
+
+<section class="hero">
+  <svg class="hexfield" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><g id="h"><path d="M20 0 40 12 40 34 20 46 0 34 0 12Z" fill="none" stroke="#02C39A" stroke-width="1.4"/></g></defs>
+    <g id="field"></g>
+  </svg>
+  <div class="wrap">
+    <div class="eyebrow kicker"><span class="mark"></span>SDAIA Academy · Workshop Hub</div>
+    <h1>Do the work,<br>not just the slides.</h1>
+    <p class="lede">Six hands-on activities from the Prompt Engineering &amp; Responsible AI Use course. Drag, build, break, and defend — then take your score back to your table.</p>
+    <div class="chips">
+      <span class="chip teal">Delegate</span>
+      <span class="chip teal">Describe</span>
+      <span class="chip teal">Discern</span>
+      <span class="chip teal">Diligence</span>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+
+  <div class="panel" style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:40px">
+    <div>
+      <div class="section-label"><span class="mark"></span>Your session</div>
+      <p class="muted" id="progressText" style="margin:0">Scores are saved in this browser only.</p>
+    </div>
+    <div class="result" id="totalScore" style="margin-left:auto"></div>
+    <button class="btn secondary" id="resetBtn">Reset my scores</button>
+  </div>
+</main>
+
+<footer class="foot">
+  <div>
+    <img src="assets/academy_white.png" alt="SDAIA Academy">
+    <img src="assets/sdaia_white.png" alt="SDAIA">
+  </div>
+  <p style="margin-top:12px">Built for the SDAIA Academy course · Instructor: Musa Ibn Rashid</p>
+</footer>
+
+<script>
+  Hub.topbar({ base: "", home: false });
+
+  // ambient hex field
+  (function () {
+    var g = document.getElementById("field"); if (!g) return;
+    for (var y = -20; y < 420; y += 46) {
+      for (var x = -20, r = 0; x < 1240; x += 40, r++) {
+        var u = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        u.setAttribute("href", "#h");
+        u.setAttribute("x", x + (Math.floor(y / 46) % 2 ? 20 : 0));
+        u.setAttribute("y", y);
+        if (Math.random() > 0.55) g.appendChild(u);
+      }
+    }
+  })();
+
+  // build activity cards
+  var scores = Hub.getScores();
+  var grid = document.getElementById("grid");
+  Hub.ACTIVITIES.forEach(function (a) {
+    var s = scores[a.id];
+    var foot = s
+      ? '<span class="done">\u2713 Best ' + s.best + " / " + s.max + '</span><span class="go">Play again \u2192</span>'
+      : '<span class="todo">Not started</span><span class="go">Start \u2192</span>';
+    var card = document.createElement("a");
+    card.className = "acard"; card.href = a.file;
+    card.innerHTML =
+      '<div class="top ' + a.tint + '"><span class="num">0' + a.num + '</span><span class="day">' + a.day + '</span></div>' +
+      '<div class="body"><h3>' + Hub.esc(a.title) + '</h3><p>' + Hub.esc(a.blurb) + '</p></div>' +
+      '<div class="foot">' + foot + '</div>';
+    grid.appendChild(card);
+  });
+
+  // session total
+  (function () {
+    var done = 0, sc = 0, mx = 0;
+    Hub.ACTIVITIES.forEach(function (a) { var s = scores[a.id]; if (s) { done++; sc += s.best; mx += s.max; } });
+    document.getElementById("progressText").textContent =
+      done ? (done + " of 6 activities attempted. Scores saved in this browser only.")
+           : "Nothing scored yet — pick any card to begin. Scores save in this browser only.";
+    document.getElementById("totalScore").innerHTML =
+      done ? ('Session total <span class="big">' + Math.round(sc * 10) / 10 + "</span> / " + mx) : "";
+  })();
+
+  document.getElementById("resetBtn").onclick = function () {
+    if (confirm("Clear all your saved scores on this device?")) { Hub.resetScores(); location.reload(); }
+  };
+</script>
+</body>
+</html>
