@@ -6,24 +6,6 @@ Instructor: **Musa Ibn Rashid**
 
 ---
 
-## Quick start (test it locally)
-
-Just **double-click `index.html`** — everything runs straight from the file, no server needed. Click into any activity and try it.
-
-## Put it online (GitHub Pages)
-
-1. Create a new repository and upload **all these files, keeping the folder structure** (`index.html` must sit at the repo root).
-2. In the repo: **Settings → Pages**.
-3. Under **Build and deployment → Source**, choose **Deploy from a branch**.
-4. Pick your **main** branch and the **/ (root)** folder. **Save**.
-5. Wait ~1 minute. Your live link appears at the top of the Pages settings — something like `https://<you>.github.io/<repo>/`.
-
-Share that link with participants. Any device with a browser works.
-
-> After it's live, paste your six activity URLs into the course decks where they say `[ link added later ]`.
-
----
-
 ## The six activities
 
 Each page has its own on-screen instructions. In short:
