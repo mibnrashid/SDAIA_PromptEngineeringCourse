@@ -220,6 +220,33 @@ textarea:focus,input:focus{border-color:var(--teal); outline:none; box-shadow:0 
 .livebar .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
 .livebar.on .dot{background:var(--mint)}
 
+/* ---------- pre-test quiz ---------- */
+.qcard{background:#fff; border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:18px 20px; margin-bottom:16px}
+.qcard .qhead{display:flex; align-items:center; gap:10px; margin-bottom:10px; flex-wrap:wrap}
+.qcard .qnum{flex:0 0 auto; width:28px; height:28px; border-radius:8px; background:var(--teal); color:#fff;
+  font-family:var(--serif); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:14px}
+.qcard .daytag{font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  color:var(--muted); background:var(--panel2); padding:3px 9px; border-radius:999px}
+.qcard .qtext{font-weight:700; font-size:15.5px; color:var(--ink); margin:2px 0 12px; flex-basis:100%}
+.qopts{display:flex; flex-direction:column; gap:8px}
+.qopt{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border:1px solid var(--line);
+  border-radius:10px; cursor:pointer; background:#fff; transition:background .1s,border-color .1s}
+.qopt:hover{background:var(--panel)}
+.qopt input{margin-top:3px}
+.qopt .otext{font-size:14.5px; line-height:1.4}
+.qopt.picked{border-color:var(--teal); background:#eaf5f6}
+.qopt.correct{border-color:var(--mint); background:#e8f8f2}
+.qopt.wrong{border-color:var(--coral); background:#fbe9e7}
+.qopt.disabled{cursor:default}
+.qexplain{margin-top:10px; font-size:13.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:10px}
+.qexplain b{color:var(--ink)}
+.quiz-banner{background:linear-gradient(120deg,var(--teal),var(--dark2)); color:#fff; border-radius:var(--radius);
+  box-shadow:var(--shadow); padding:18px 22px; margin:24px 0; display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.quiz-banner .qb-text h3{color:#fff; font-size:18px; margin-bottom:4px}
+.quiz-banner .qb-text p{color:#dbe7ea; font-size:13.5px; margin:0}
+.quiz-banner .btn{margin-left:auto; background:var(--mint); color:var(--ink)}
+
 footer.foot{background:var(--dark); color:#9fb4bb; text-align:center; padding:26px 20px; font-size:13px; margin-top:50px}
 footer.foot img{height:26px; vertical-align:middle; margin:0 8px}
 
